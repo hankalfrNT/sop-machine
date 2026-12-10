@@ -73,12 +73,25 @@ export function defaultSections(enabled: Partial<Record<SectionKey, boolean>> = 
   }));
 }
 
+/** Nature's Touch brand palette. */
+export const BRAND = {
+  darkGreen: '#005641',
+  brightGreen: '#A0C83E',
+  cream: '#FCF3DE',
+  aqua: '#59D0E1',
+  harvest: '#EEA056',
+  berry: '#E86DB1',
+  calm: '#8785CA',
+  warm: '#E3795E',
+} as const;
+
 export const CALLOUT_META: Record<Exclude<CalloutType, 'none'>, { label: string; color: string; bg: string }> = {
   danger: { label: 'DANGER', color: '#b91c1c', bg: '#fef2f2' },
   warning: { label: 'WARNING', color: '#c2410c', bg: '#fff7ed' },
   caution: { label: 'CAUTION', color: '#a16207', bg: '#fefce8' },
-  note: { label: 'NOTE', color: '#1d4ed8', bg: '#eff6ff' },
-  tip: { label: 'TIP', color: '#15803d', bg: '#f0fdf4' },
+  // Note and Tip use darker shades of the brand aqua and greens so the label stays readable on print.
+  note: { label: 'NOTE', color: '#1b8796', bg: '#eaf9fb' },
+  tip: { label: 'TIP', color: '#005641', bg: '#f2f8e6' },
 };
 
 export const PPE_SUGGESTIONS = [
@@ -108,11 +121,11 @@ export function defaultDesign(): TemplateDesign {
     page: { size: 'Letter', orientation: 'portrait', margins: 'normal' },
     typography: { bodyFont: 'inter', headingFont: 'inter', baseSize: 10.5, lineHeight: 1.5 },
     colors: {
-      primary: '#1e3a8a',
-      accent: '#f59e0b',
+      primary: BRAND.darkGreen,
+      accent: BRAND.brightGreen,
       text: '#1f2937',
       muted: '#6b7280',
-      stepBadge: '#1e3a8a',
+      stepBadge: BRAND.darkGreen,
       stepBadgeText: '#ffffff',
     },
     style: {
@@ -159,9 +172,10 @@ export function starterTemplates(): { name: string; description: string; design:
   const standard = defaultDesign();
 
   const systems = defaultDesign();
-  systems.colors.primary = '#0f766e';
-  systems.colors.accent = '#0ea5e9';
-  systems.colors.stepBadge = '#0ea5e9';
+  systems.colors.primary = BRAND.darkGreen;
+  systems.colors.accent = BRAND.aqua;
+  systems.colors.stepBadge = BRAND.aqua;
+  systems.colors.stepBadgeText = BRAND.darkGreen;
   systems.steps.layout = 'stacked';
   systems.steps.imageSize = 'large';
   systems.style.stepStyle = 'card';
@@ -170,10 +184,10 @@ export function starterTemplates(): { name: string; description: string; design:
   systems.sections = defaultSections({ toc: true, safety: false });
 
   const floor = defaultDesign();
-  floor.colors.primary = '#111827';
-  floor.colors.accent = '#facc15';
-  floor.colors.stepBadge = '#facc15';
-  floor.colors.stepBadgeText = '#111827';
+  floor.colors.primary = BRAND.darkGreen;
+  floor.colors.accent = BRAND.brightGreen;
+  floor.colors.stepBadge = BRAND.brightGreen;
+  floor.colors.stepBadgeText = BRAND.darkGreen;
   floor.typography.headingFont = 'oswald';
   floor.typography.baseSize = 11.5;
   floor.style.headingStyle = 'band';
@@ -206,12 +220,12 @@ export function starterTemplates(): { name: string; description: string; design:
 }
 
 export const STARTER_CATEGORIES: { name: string; code: string; color: string; description: string; template: number }[] = [
-  { name: 'Computer Systems', code: 'SYS', color: '#0f766e', description: 'WMS, ERP, label printing and other software procedures', template: 1 },
-  { name: 'Trailer & Dock', code: 'TRL', color: '#b45309', description: 'Trailer check-in, dock locks, loading and unloading', template: 2 },
-  { name: 'Receiving', code: 'RCV', color: '#2563eb', description: 'Inbound receipt, inspection and put-away', template: 0 },
-  { name: 'Shipping', code: 'SHP', color: '#7c3aed', description: 'Picking, packing, staging and outbound', template: 0 },
-  { name: 'Inventory Control', code: 'INV', color: '#0891b2', description: 'Cycle counts, adjustments and audits', template: 0 },
-  { name: 'Equipment', code: 'EQP', color: '#4b5563', description: 'Forklifts, pallet jacks, scanners and other equipment', template: 2 },
+  { name: 'Computer Systems', code: 'SYS', color: BRAND.aqua, description: 'WMS, ERP, label printing and other software procedures', template: 1 },
+  { name: 'Trailer & Dock', code: 'TRL', color: BRAND.harvest, description: 'Trailer check-in, dock locks, loading and unloading', template: 2 },
+  { name: 'Receiving', code: 'RCV', color: BRAND.brightGreen, description: 'Inbound receipt, inspection and put-away', template: 0 },
+  { name: 'Shipping', code: 'SHP', color: BRAND.calm, description: 'Picking, packing, staging and outbound', template: 0 },
+  { name: 'Inventory Control', code: 'INV', color: BRAND.darkGreen, description: 'Cycle counts, adjustments and audits', template: 0 },
+  { name: 'Equipment', code: 'EQP', color: BRAND.warm, description: 'Forklifts, pallet jacks, scanners and other equipment', template: 2 },
   { name: 'Safety', code: 'SAF', color: '#dc2626', description: 'Safety programs, emergency and incident procedures', template: 2 },
 ];
 
@@ -221,7 +235,7 @@ export function defaultSettings(): AppSettings {
       companyName: 'Your Company',
       siteName: 'SOP Machine',
       logoMediaId: null,
-      appColor: '#1e3a8a',
+      appColor: BRAND.darkGreen,
     },
     numbering: { prefix: 'WH', digits: 3 },
     export: {

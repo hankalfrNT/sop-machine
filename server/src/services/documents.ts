@@ -21,6 +21,10 @@ export interface ExtractedDocument {
   text: string;
   pdf: Buffer | null;
   images: ExtractedImage[];
+  /** Word only: the document as simple HTML with [[IMAGE n]] markers where each kept image sat. */
+  html?: string;
+  /** PDF only: the text of each page (empty for scanned pages). */
+  pages?: string[];
 }
 
 const MAX_IMAGES = 40;
@@ -104,6 +108,7 @@ async function extractDocx(file: string): Promise<ExtractedDocument> {
   const result = await mammoth.convertToHtml(
     { path: file },
     {
+      styleMap: ["p[style-name='Title'] => h1:fresh", "p[style-name='Subtitle'] => p:fresh"],
       convertImage: mammoth.images.imgElement(async (image) => {
         const index = raw.length;
         raw.push({ data: Buffer.from(await image.readAsBuffer()), label: `image ${index + 1} in the document` });
@@ -117,7 +122,7 @@ async function extractDocx(file: string): Promise<ExtractedDocument> {
     const i = newIndex.get(Number(n));
     return i === undefined ? '' : `\n[[IMAGE ${i}]]\n`;
   });
-  return { kind: 'docx', text: htmlToText(html), pdf: null, images: kept.map((k, i) => ({ ...k, label: `[[IMAGE ${i}]]` })) };
+  return { kind: 'docx', text: htmlToText(html), html, pdf: null, images: kept.map((k, i) => ({ ...k, label: `[[IMAGE ${i}]]` })) };
 }
 
 function run(cmd: string, args: string[]): Promise<void> {
@@ -145,7 +150,16 @@ async function extractPdf(file: string, workDir: string): Promise<ExtractedDocum
     console.warn('pdfimages unavailable or failed; importing text only', (err as Error).message);
   }
   const { kept } = await prepareImages(raw);
-  return { kind: 'pdf', text: '', pdf, images: kept };
+  let pages: string[] = [];
+  try {
+    const out = path.join(workDir, 'text.txt');
+    await run('pdftotext', ['-enc', 'UTF-8', file, out]);
+    pages = (await fsp.readFile(out, 'utf8')).split('\f');
+    if (pages.length > 1 && !pages[pages.length - 1].trim()) pages.pop();
+  } catch (err) {
+    console.warn('pdftotext unavailable or failed', (err as Error).message);
+  }
+  return { kind: 'pdf', text: '', pdf, images: kept, pages };
 }
 
 export async function extractDocument(file: string, fileName: string, mime: string, workDir: string): Promise<ExtractedDocument> {

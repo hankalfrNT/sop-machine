@@ -7,8 +7,16 @@
 @source '../src';
 
 @theme inline {
-  --color-brand: var(--brand, #1e3a8a);
-  --color-brand-dark: color-mix(in srgb, var(--brand, #1e3a8a) 80%, black);
+  --color-brand: var(--brand, #005641);
+  --color-brand-dark: color-mix(in srgb, var(--brand, #005641) 80%, black);
+  /* Nature's Touch palette */
+  --color-leaf: #a0c83e;
+  --color-cream: #fcf3de;
+  --color-aqua: #59d0e1;
+  --color-harvest: #eea056;
+  --color-berry: #e86db1;
+  --color-calm: #8785ca;
+  --color-warm: #e3795e;
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 

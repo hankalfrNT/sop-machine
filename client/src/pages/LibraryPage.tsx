@@ -250,7 +250,12 @@ function SopCard({ sop, category }: { sop: SopSummary; category?: Category }) {
               <ListChecks className="size-3" /> Checklist
             </span>
           )}
-          {sop.source !== 'manual' && (
+          {sop.source === 'import' && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-cream px-2 py-0.5 text-[11px] font-semibold text-brand shadow-sm">
+              <FileUp className="size-3" /> Imported
+            </span>
+          )}
+          {sop.source.startsWith('ai-') && (
             <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-800 shadow-sm">
               <Sparkles className="size-3" /> AI
             </span>

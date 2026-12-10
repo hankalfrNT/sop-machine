@@ -9,6 +9,7 @@ import { db } from '../db';
 import { newId, notFound, nowIso } from '../util';
 import { type FrameInput, type GeneratedSop, type GenerationContext, sopFromExistingDocument, sopFromFrames, sopFromText, translateSop } from './ai';
 import { extractDocument } from './documents';
+import { sopFromDocumentWithoutAi } from './importParser';
 import { extractFrame, probe, sampleGrayFrames } from './ffmpeg';
 import { getMedia, migrateToObjectStorage, originalLocalPath, storeBuffer } from './media';
 import { getSettings } from './settings';
@@ -53,6 +54,8 @@ export interface ImportJobInput {
   categoryId: string | null;
   templateId: string | null;
   keepNumbers: boolean;
+  /** Clean up with AI. Off: the document's own headings and lists are used (no API key needed). Missing on jobs queued before this option existed, which all used AI. */
+  useAi?: boolean;
 }
 
 export interface NotesJobInput {
@@ -109,12 +112,14 @@ const progress = (id: string, pct: number, message: string) => update(id, { stat
 // ---------------------------------------------------------------------------
 
 type Lane = 'ai' | 'files';
-const laneOf = (type: JobType): Lane => (type === 'binder' || type === 'storage' ? 'files' : 'ai');
+// Imports without AI take seconds, so they don't wait behind AI work either.
+const laneOf = (type: JobType, input: unknown): Lane =>
+  type === 'binder' || type === 'storage' || (type === 'import' && (input as ImportJobInput).useAi === false) ? 'files' : 'ai';
 const lanes: Record<Lane, { queue: string[]; running: boolean }> = { ai: { queue: [], running: false }, files: { queue: [], running: false } };
 const users = new Map<string, User>();
 
-function enqueue(jobId: string, type: JobType, user: User) {
-  const lane = lanes[laneOf(type)];
+function enqueue(jobId: string, type: JobType, input: unknown, user: User) {
+  const lane = lanes[laneOf(type, input)];
   lane.queue.push(jobId);
   users.set(jobId, user);
   void pump(lane);
@@ -147,7 +152,7 @@ export function createJob(type: JobType, title: string, input: unknown, user: Us
     `INSERT INTO jobs (id, type, status, progress, message, title, input, created_by, created_at, updated_at)
      VALUES (?, ?, 'queued', 0, 'Waiting to start', ?, ?, ?, ?, ?)`,
   ).run(id, type, title, JSON.stringify(input), user.id, now, now);
-  enqueue(id, type, user);
+  enqueue(id, type, input, user);
   return getJob(id);
 }
 
@@ -424,18 +429,28 @@ async function runImport(jobId: string, input: ImportJobInput, user: User) {
     progress(jobId, 8, 'Reading the document');
     const doc = await extractDocument(input.filePath, input.fileName, input.mime, workDir);
     const categories = listCategories();
-    progress(
-      jobId,
-      25,
-      `Converting to the standard format with AI${doc.images.length ? ` (${doc.images.length} images found)` : ''}. This can take a few minutes.`,
-    );
-    const gen = await sopFromExistingDocument(settings, {
-      fileName: input.fileName,
-      pdf: doc.pdf ?? undefined,
-      text: doc.text || undefined,
-      images: doc.images.map((im) => ({ data: im.preview, width: im.width, height: im.height, label: im.label })),
-      categories,
-    });
+    const useAi = input.useAi ?? true;
+    let gen: GeneratedSop;
+    let looseImages: number[] = [];
+    if (useAi) {
+      progress(
+        jobId,
+        25,
+        `Converting to the standard format with AI${doc.images.length ? ` (${doc.images.length} images found)` : ''}. This can take a few minutes.`,
+      );
+      gen = await sopFromExistingDocument(settings, {
+        fileName: input.fileName,
+        pdf: doc.pdf ?? undefined,
+        text: doc.text || undefined,
+        images: doc.images.map((im) => ({ data: im.preview, width: im.width, height: im.height, label: im.label })),
+        categories,
+      });
+    } else {
+      progress(jobId, 40, 'Matching headings and steps to the standard format');
+      const parsed = sopFromDocumentWithoutAi(doc, input.fileName, categories);
+      gen = parsed.gen;
+      looseImages = parsed.attachments;
+    }
 
     progress(jobId, 85, 'Placing images on the steps');
     const content = toContent(gen);
@@ -448,6 +463,14 @@ async function runImport(jobId: string, input: ImportJobInput, user: User) {
         const media = await storeBuffer(im.data, `${path.parse(input.fileName).name}-image-${idx + 1}.${im.mime === 'image/png' ? 'png' : 'jpg'}`, im.mime, user.id);
         content.steps[i].media.push({ mediaId: media.id, caption: '' });
       }
+    }
+    // Diagrams and photos outside the procedure become reference media at the end.
+    for (const idx of looseImages) {
+      if (idx < 0 || idx >= doc.images.length || used.has(idx)) continue;
+      used.add(idx);
+      const im = doc.images[idx];
+      const media = await storeBuffer(im.data, `${path.parse(input.fileName).name}-image-${idx + 1}.${im.mime === 'image/png' ? 'png' : 'jpg'}`, im.mime, user.id);
+      content.attachments.push({ mediaId: media.id, caption: '' });
     }
     const o = gen.original;
     const origin = [
@@ -470,7 +493,7 @@ async function runImport(jobId: string, input: ImportJobInput, user: User) {
         categoryId,
         templateId: input.templateId,
         content,
-        source: 'ai-import',
+        source: useAi ? 'ai-import' : 'import',
         tags: gen.tags,
         owner: o?.owner || undefined,
         approver: o?.approver || undefined,

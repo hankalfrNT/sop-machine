@@ -20,7 +20,7 @@ export interface User {
 
 export type SopStatus = 'draft' | 'review' | 'approved' | 'archived';
 export type CalloutType = 'none' | 'danger' | 'warning' | 'caution' | 'note' | 'tip';
-export type SopSource = 'manual' | 'ai-recording' | 'ai-notes' | 'ai-import';
+export type SopSource = 'manual' | 'ai-recording' | 'ai-notes' | 'ai-import' | 'import';
 
 export interface StepMedia {
   mediaId: string;

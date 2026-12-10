@@ -32,10 +32,12 @@ import { failInterruptedJobs } from './services/generator';
 import { resumeProcessing } from './services/media';
 import { publicBranding } from './services/settings';
 import { seedTemplatesAndCategories } from './services/templates';
+import { applyBrandPaletteOnce } from './services/brand';
 import { HttpError } from './util';
 
 ensureAdmin();
 seedTemplatesAndCategories();
+applyBrandPaletteOnce();
 failInterruptedJobs();
 resumeProcessing();
 startNotificationScheduler();

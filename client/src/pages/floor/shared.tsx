@@ -26,7 +26,7 @@ export const saveFloorLang = (code: string) => localStorage.setItem(LANG_KEY, co
 /** Phone-first page frame for floor pages (no sidebar, no login chrome). */
 export function FloorShell({ branding, title, subtitle, back, right, children, footer }: { branding?: PublicBranding | null; title: string; subtitle?: string; back?: string; right?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-clip bg-slate-100" style={branding ? ({ '--brand': branding.appColor } as React.CSSProperties) : undefined}>
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-cream" style={branding ? ({ '--brand': branding.appColor } as React.CSSProperties) : undefined}>
       <header className="sticky top-0 z-20 flex items-center gap-3 bg-brand-dark px-3 py-2.5 text-white shadow">
         {back ? (
           <Link to={back} className="rounded-md p-1.5 hover:bg-white/10" aria-label="Back">

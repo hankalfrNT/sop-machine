@@ -23,7 +23,7 @@ export default function GeneratePage() {
 
   const tabs: { id: Tab; label: string; icon: ReactNode; blurb: string }[] = [
     { id: 'recording', label: 'From a recording', icon: <Film className="size-4" />, blurb: 'Screen recording of a computer system, or a phone video of a floor task' },
-    { id: 'import', label: 'Import existing SOPs', icon: <FileUp className="size-4" />, blurb: 'Convert old PDF or Word SOPs into your new template, in bulk' },
+    { id: 'import', label: 'Import existing SOPs', icon: <FileUp className="size-4" />, blurb: 'Reformat old Word or PDF SOPs into your template, in bulk. No AI needed.' },
     { id: 'notes', label: 'From notes', icon: <NotebookPen className="size-4" />, blurb: 'Rough notes or a description of how the job is done' },
   ];
 
@@ -31,16 +31,16 @@ export default function GeneratePage() {
     <div className="space-y-6">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-          <Sparkles className="size-6 text-violet-600" /> Generate & import
+          <Sparkles className="size-6 text-brand" /> Generate & import
         </h1>
-        <p className="text-sm text-slate-500">AI writes the first draft in your standard format. You review and edit it before anyone sees it.</p>
+        <p className="text-sm text-slate-500">Get a first draft in your standard format, from a recording, your notes or an SOP you already have. You review and edit it before anyone sees it.</p>
       </div>
 
       {status.data && !status.data.configured && (
         <div className="flex gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
           <AlertCircle className="size-5 shrink-0" />
           <div>
-            <strong>AI is not set up yet.</strong> An administrator needs to add an <code className="rounded bg-amber-100 px-1">ANTHROPIC_API_KEY</code> variable to the Railway service, then redeploy.
+            <strong>AI is not set up yet.</strong> An administrator needs to add an <code className="rounded bg-amber-100 px-1">ANTHROPIC_API_KEY</code> variable to the Railway service, then redeploy. <strong>Importing existing SOPs works without it.</strong>
           </div>
         </div>
       )}
@@ -63,7 +63,7 @@ export default function GeneratePage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           {tab === 'recording' && <RecordingForm categories={categories.data ?? []} />}
-          {tab === 'import' && <ImportForm categories={categories.data ?? []} templates={templates.data ?? []} />}
+          {tab === 'import' && <ImportForm categories={categories.data ?? []} templates={templates.data ?? []} aiConfigured={!!status.data?.configured} />}
           {tab === 'notes' && <NotesForm categories={categories.data ?? []} />}
         </div>
         <Card title="Recent runs" bodyClassName="p-0">
@@ -297,8 +297,9 @@ function TypeOption({ active, onClick, icon, title, text }: { active: boolean; o
   );
 }
 
-function ImportForm({ categories, templates }: { categories: Category[]; templates: Template[] }) {
+function ImportForm({ categories, templates, aiConfigured }: { categories: Category[]; templates: Template[]; aiConfigured: boolean }) {
   const [files, setFiles] = useState<File[]>([]);
+  const [useAi, setUseAi] = useState(false);
   const [categoryId, setCategoryId] = useState('auto');
   const [templateId, setTemplateId] = useState('');
   const [keepNumbers, setKeepNumbers] = useState(true);
@@ -310,13 +311,17 @@ function ImportForm({ categories, templates }: { categories: Category[]; templat
     form.append('categoryId', categoryId);
     form.append('templateId', templateId);
     form.append('keepNumbers', String(keepNumbers));
+    form.append('useAi', String(useAi && aiConfigured));
     if (await start((p) => api.generate.import(form, p), `Importing ${files.length} SOP${files.length === 1 ? '' : 's'}. Each one appears on the right as it finishes.`)) setFiles([]);
   };
 
   return (
     <Card bodyClassName="space-y-5">
-      <div className="rounded-lg bg-violet-50 p-4 text-sm text-violet-900 ring-1 ring-violet-200">
-        Upload the SOPs you already have. Each one is rebuilt in the unified format: the same steps, safety rules and screenshots, with your branding and template. Each one comes in as a <strong>draft</strong> for review.
+      <div className="rounded-lg bg-brand/5 p-4 text-sm text-slate-800 ring-1 ring-brand/20">
+        Upload the SOPs you already have. Each one is rebuilt in the unified format: the same steps, safety rules and pictures, with your branding and template. Each one comes in as a <strong>draft</strong> for review.
+        <p className="mt-2 text-slate-600">
+          Works best with Word files that use headings (Purpose, Scope, PPE, Procedure…) and numbered steps. Sub-headings in the procedure become phases, and each picture stays on the step it sits under.
+        </p>
       </div>
       <DropZone accept=".pdf,.docx,.txt,.md,application/pdf" multiple files={files} onFiles={setFiles} title="Drop existing SOPs here or click to choose" hint="PDF or Word (.docx), up to 25 files at a time. Save old .doc files as .docx first." />
       <div className="grid gap-4 sm:grid-cols-2">
@@ -335,6 +340,17 @@ function ImportForm({ categories, templates }: { categories: Category[]; templat
         </Field>
       </div>
       <Toggle checked={keepNumbers} onChange={setKeepNumbers} label="Keep original SOP numbers and revisions" description="When the original has a number that isn't already used, keep it. Otherwise a new number is assigned." />
+      <Toggle
+        checked={useAi && aiConfigured}
+        onChange={setUseAi}
+        disabled={!aiConfigured}
+        label="Clean up with AI"
+        description={
+          aiConfigured
+            ? 'For scanned PDFs or SOPs without clear headings and numbered steps. AI rewords long paragraphs into short steps, picks categories and tags, and finds warnings. Takes a few minutes per file and uses the API key.'
+            : 'Not available: AI is not set up. Without it, the document’s own headings and numbered lists are used.'
+        }
+      />
       <ErrorText error={error} />
       <Button variant="primary" size="lg" icon={<FileUp className="size-4" />} disabled={!files.length} loading={progress !== null} onClick={submit}>
         {progress !== null ? `Uploading ${progress}%` : `Import ${files.length || ''} SOP${files.length === 1 ? '' : 's'}`}

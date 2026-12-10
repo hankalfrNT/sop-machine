@@ -13,7 +13,7 @@ export function BrandMark({ compact }: { compact?: boolean }) {
       {branding?.hasLogo ? (
         <img src={`/api/public/logo?v=${branding.logoVersion}`} alt="" className="h-8 max-w-28 rounded bg-white object-contain p-0.5" />
       ) : (
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sm font-bold text-white">SOP</div>
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-leaf text-sm font-bold text-brand-dark">SOP</div>
       )}
       {!compact && (
         <div className="min-w-0 leading-tight">
@@ -71,13 +71,13 @@ export default function Layout() {
             end={l.end}
             onClick={() => setOpen(false)}
             className={({ isActive }) =>
-              cx('flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition', isActive ? 'bg-white/15 text-white' : 'text-white/70 hover:bg-white/10 hover:text-white')
+              cx('flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition', isActive ? 'bg-white/15 text-white shadow-[inset_3px_0_0_var(--color-leaf)]' : 'text-white/70 hover:bg-white/10 hover:text-white')
             }
           >
             <l.icon className="size-4" />
             <span className="flex-1">{l.label}</span>
             {l.badge && (
-              <span title={l.badge.title} className={cx('min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold', l.badge.alert ? 'bg-red-500 text-white' : 'bg-white/20 text-white')}>
+              <span title={l.badge.title} className={cx('min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold', l.badge.alert ? 'bg-red-500 text-white' : 'bg-leaf text-brand-dark')}>
                 {l.badge.n}
               </span>
             )}

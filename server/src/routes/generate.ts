@@ -84,11 +84,16 @@ generateRouter.post('/notes', upload.single('document'), async (req, res) => {
 generateRouter.post('/import', upload.array('documents', 25), async (req, res) => {
   const files = (req.files as Express.Multer.File[] | undefined) ?? [];
   try {
-    requireAi();
     if (!files.length) throw badRequest('Choose at least one SOP document to import');
     const fields = z
-      .object({ categoryId: z.string().default('auto'), templateId: z.string().default(''), keepNumbers: z.enum(['true', 'false']).default('true') })
+      .object({
+        categoryId: z.string().default('auto'),
+        templateId: z.string().default(''),
+        keepNumbers: z.enum(['true', 'false']).default('true'),
+        useAi: z.enum(['true', 'false']).default('false'),
+      })
       .parse(req.body ?? {});
+    if (fields.useAi === 'true') requireAi();
     for (const f of files) {
       if (!documentKind(f.originalname, f.mimetype)) throw badRequest(`${f.originalname}: use PDF, Word (.docx) or text files. Save old .doc files as .docx first.`);
       if (f.size > 30 * 1024 * 1024) throw badRequest(`${f.originalname} is over 30 MB`);
@@ -108,6 +113,7 @@ generateRouter.post('/import', upload.array('documents', 25), async (req, res) =
             categoryId: fields.categoryId || null,
             templateId: fields.templateId || null,
             keepNumbers: fields.keepNumbers === 'true',
+            useAi: fields.useAi === 'true',
           },
           req.user!,
         ),

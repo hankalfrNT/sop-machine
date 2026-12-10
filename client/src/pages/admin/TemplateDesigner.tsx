@@ -33,13 +33,13 @@ import { Badge, Button, ColorInput, cx, ErrorText, Field, Input, PageLoader, Seg
 import { useDebounced, useUnsavedWarning } from '../../hooks';
 
 const PALETTES: { name: string; primary: string; accent: string; badge: string; badgeText: string }[] = [
-  { name: 'Navy & amber', primary: '#1e3a8a', accent: '#f59e0b', badge: '#1e3a8a', badgeText: '#ffffff' },
-  { name: 'Teal & sky', primary: '#0f766e', accent: '#0ea5e9', badge: '#0ea5e9', badgeText: '#ffffff' },
+  { name: "Nature's Touch green", primary: '#005641', accent: '#A0C83E', badge: '#005641', badgeText: '#ffffff' },
+  { name: 'Green & bright green', primary: '#005641', accent: '#A0C83E', badge: '#A0C83E', badgeText: '#005641' },
+  { name: 'Green & aqua', primary: '#005641', accent: '#59D0E1', badge: '#59D0E1', badgeText: '#005641' },
+  { name: 'Green & harvest', primary: '#005641', accent: '#EEA056', badge: '#EEA056', badgeText: '#005641' },
+  { name: 'Green & berry', primary: '#005641', accent: '#E86DB1', badge: '#005641', badgeText: '#ffffff' },
+  { name: 'Green & calm', primary: '#005641', accent: '#8785CA', badge: '#8785CA', badgeText: '#ffffff' },
   { name: 'Safety black & yellow', primary: '#111827', accent: '#facc15', badge: '#facc15', badgeText: '#111827' },
-  { name: 'Fire red', primary: '#b91c1c', accent: '#f97316', badge: '#b91c1c', badgeText: '#ffffff' },
-  { name: 'Forest', primary: '#166534', accent: '#84cc16', badge: '#166534', badgeText: '#ffffff' },
-  { name: 'Royal', primary: '#5b21b6', accent: '#f472b6', badge: '#5b21b6', badgeText: '#ffffff' },
-  { name: 'Graphite', primary: '#334155', accent: '#94a3b8', badge: '#334155', badgeText: '#ffffff' },
 ];
 
 const WORD_FONTS = ['Calibri', 'Aptos', 'Arial', 'Segoe UI', 'Verdana', 'Georgia', 'Times New Roman'];

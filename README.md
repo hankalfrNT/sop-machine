@@ -6,7 +6,8 @@ One place to write, design, approve and export **every warehouse SOP**, from WMS
 - **Template Designer** with a live, paginated preview: colors, fonts, cover page, header/footer, step layout, image size, section order and names, watermark, paper size. Assign templates per category.
 - **Screenshots, photos and videos** on any step. Paste screenshots with Ctrl+V, drag and drop, mark them up (boxes, arrows, numbers, text, **redact**).
 - **AI from a screen recording**: upload a recording of a computer system and get a draft SOP with a screenshot for each step and the button to click highlighted. Phone videos of floor tasks (trailers, docks, forklifts) work too.
-- **Import existing SOPs**: drop in your old PDF or Word SOPs (up to 25 at a time). Each one is rebuilt into the unified format and your template, keeping its steps, images and original numbers.
+- **Import existing SOPs**: drop in your old Word or PDF SOPs (up to 25 at a time). Each one is rebuilt into the unified format and your template, keeping its steps, images and original numbers. **No AI or API key needed**: the document's own headings and numbered lists are used. Tick *Clean up with AI* for scanned PDFs or SOPs without clear structure.
+- **Nature's Touch branding**: the app, templates, categories, emails and exports use the brand palette (Dark Green #005641, Bright Green #A0C83E, Cream #FCF3DE and the secondary accents). Danger, Warning and Caution callouts stay red, orange and yellow.
 - **PDF export** (default) and **Word (.docx)** export, with QR codes that link printed copies to the latest version and to videos.
 - **Document control**: draft → review → approved → archived, version numbers, revision history, scheduled review dates, "uncontrolled when printed" footer, DRAFT/OBSOLETE watermarks. Viewers only ever see the last approved version.
 - **Admin panel**: logo and branding, templates, export options, workflow and numbering, categories, users and roles, languages, email, AI settings, storage use and one-click backup.
@@ -43,7 +44,7 @@ Everything (app, database and uploaded files) runs in **one Railway service with
    | `ADMIN_EMAIL` | yes | Email for the first admin account |
    | `ADMIN_PASSWORD` | yes | Password for the first admin account (change it after first login) |
    | `SESSION_SECRET` | yes | Long random string that signs logins, e.g. from `openssl rand -hex 32` |
-   | `ANTHROPIC_API_KEY` | for AI | Turns on *Generate with AI* and *Import existing SOPs*. Create one at console.anthropic.com |
+   | `ANTHROPIC_API_KEY` | for AI | Turns on *Generate with AI*, *Clean up with AI* on imports, and translation. Create one at console.anthropic.com |
    | `APP_URL` | optional | Your public URL if you use a custom domain. Otherwise the Railway domain is used for QR codes |
    | `MAX_UPLOAD_MB` | optional | Largest upload, default `1024` |
 
@@ -68,7 +69,7 @@ Everything (app, database and uploaded files) runs in **one Railway service with
 
 No part of the app depends on AI except the features that write for you. Without an API key you can still write SOPs by hand, design templates, attach photos and videos, export PDF and Word, run approvals, sign-offs, stations, checklists, binders and email.
 
-These need `ANTHROPIC_API_KEY`: **generate from a recording**, **generate from notes**, **import existing SOPs**, and **translate**. It is pay-as-you-go with no subscription. Estimated from list prices (not yet measured on real use): roughly 50 cents for a 5-minute screen recording and 10 to 30 cents for a translation or an import.
+These need `ANTHROPIC_API_KEY`: **generate from a recording**, **generate from notes**, **translate**, and imports with **Clean up with AI** turned on. Plain imports don't use AI. It is pay-as-you-go with no subscription. Estimated from list prices (not yet measured on real use): roughly 50 cents for a 5-minute screen recording and 10 to 30 cents for a translation or an import.
 
 There is no free, key-less service that reads screen recordings at a usable quality, so none is built in. A self-hosted open model would need a GPU server that costs more per month than the API does for normal use.
 
@@ -152,7 +153,13 @@ shared/   Types and defaults used by both
 - **One renderer for everything:** each SOP is rendered to HTML from its template. The digital view shows that HTML directly. Print preview and PDF export paginate it with **Paged.js** (running headers, page X of Y, a table of contents with page numbers, cover pages), and headless Chromium prints it. So the designer preview matches the PDF exactly.
 - **Word export** is built natively with `docx` (real headings, tables, numbered lists, images, header/footer with page numbers).
 - **Screen recordings:** ffmpeg samples the video, picks the settled screen right before each significant change, and sends those frames to Claude, which returns structured steps. Each step gets its frame as the screenshot, with the click target outlined.
-- **Imports:** text and embedded images are extracted (mammoth for Word, `pdfimages` for PDF; the PDF itself is also sent so layout and scanned pages are understood). Logos repeated on every page are filtered out. Claude maps the content to the unified structure and places each image on the right step.
+- **Imports (default, no AI):** text and embedded images are extracted (mammoth for Word, `pdftotext` and `pdfimages` for PDF). Logos repeated on every page are filtered out. `server/src/services/importParser.ts` then maps the document by its structure:
+  - Headings choose the section: *Purpose/Objective/Overview* → Purpose, *Scope* → Scope, *Responsibilities/Roles* → Roles, *Safety/PPE/Hazards* → Safety, *Equipment/Tools/Materials/Systems* → Tools, *Procedure/Process/Instructions* → Procedure, *Definitions/References/Forms/Appendix* → Notes. Revision history, approvals and tables of contents are skipped. Bold or ALL CAPS one-line paragraphs and "4.0 PROCEDURE" style numbering count as headings too.
+  - In the procedure, top-level numbered or bulleted items become steps, nested items stay in the step's text, sub-headings become phases, and step tables (*Step / Action / Who*) become one step per row.
+  - "WARNING:", "CAUTION:", "DANGER:", "NOTE:", "IMPORTANT:" and "TIP:" become callouts. Each image goes on the step it sits under (for PDFs, the first step on its page). Images outside the procedure become reference media.
+  - The document number, revision, owner, approver and effective date are read from the header block or table. The category is matched from the SOP number, file name or title.
+  - Works best with Word files that use heading styles and numbered lists. Scanned PDFs have no text, so they need *Clean up with AI*.
+- **Imports with Clean up with AI:** the extracted text and images (and the PDF itself) go to Claude, which maps the content to the unified structure, rewords long paragraphs into steps and places each image on the right step.
 - **Translations** are stored per language and tied to the exact English text they were made from. Floor staff only ever see a translation that matches the approved text; editors see when the English has moved on and can re-translate or correct it.
 - **Stations** have an unguessable link behind the QR code. An open station exposes only its own approved SOPs and their media; the code can be replaced if a placard goes missing.
 - **Checklist runs** keep a snapshot of the SOP revision they were run against, so a record always shows the steps as they were on that day.

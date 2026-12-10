@@ -196,7 +196,7 @@ export function Badge({ children, color, className }: { children: ReactNode; col
   return (
     <span
       className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold', !color && 'bg-slate-100 text-slate-700', className)}
-      style={color ? { background: `color-mix(in srgb, ${color} 14%, white)`, color: `color-mix(in srgb, ${color} 85%, black)` } : undefined}
+      style={color ? { background: `color-mix(in srgb, ${color} 14%, white)`, color: `color-mix(in srgb, ${color} 55%, black)` } : undefined}
     >
       {children}
     </span>

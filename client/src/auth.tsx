@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [qc]);
 
   useEffect(() => {
-    const color = branding.data?.appColor ?? '#1e3a8a';
+    const color = branding.data?.appColor ?? '#005641';
     document.documentElement.style.setProperty('--brand', color);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
     if (branding.data?.siteName) document.title = branding.data.siteName;

@@ -8,7 +8,8 @@ import { Button, Card, ColorInput, Field, Input, PageLoader } from '../../compon
 import { SaveBar } from './SaveBar';
 import { useSettingsForm } from './useSettingsForm';
 
-const APP_COLORS = ['#1e3a8a', '#0f766e', '#111827', '#b91c1c', '#7c3aed', '#c2410c', '#15803d'];
+// Nature's Touch dark green first, then darker shades of the secondary palette (light colours make white text unreadable).
+const APP_COLORS = ['#005641', '#003d2e', '#1b8796', '#8a5a1f', '#5d5aa8', '#b04a30', '#a63d7d'];
 
 export default function BrandingSettings() {
   const { form, set, save, saving, dirty, reset, loading } = useSettingsForm();
